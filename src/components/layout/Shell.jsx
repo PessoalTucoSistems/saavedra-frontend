@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate, Link } from "react-router-dom";
-import { LayoutDashboard, FolderOpen, FilePlus2, Users, SlidersHorizontal, UserCircle2, LogOut, Bell, Menu, X, Search, CheckCheck, BellRing, FileSignature, MessageSquare, Inbox, RefreshCw } from "lucide-react";
+import { LayoutDashboard, FolderOpen, FilePlus2, Users, SlidersHorizontal, UserCircle2, LogOut, Bell, X, ChevronsLeft, Search, CheckCheck, BellRing, FileSignature, MessageSquare, Inbox, RefreshCw } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { useNotificacoes } from "../../hooks/useNotificacoes";
@@ -8,6 +8,7 @@ import { useCarregandoGlobal } from "../../hooks/useApi";
 import { Logo, Avatar, cx } from "../ui";
 import { PAPEL } from "../../utils/status";
 import { relativo } from "../../utils/formato";
+import { Assistente } from "../assistente/Assistente";
 
 const menu = (escritorio, admin) => [
   { para: "/", rotulo: "Painel", icone: LayoutDashboard, fim: true },
@@ -22,27 +23,50 @@ const menu = (escritorio, admin) => [
     : []),
 ];
 
-const Navegacao = ({ aoNavegar }) => {
+const Navegacao = ({ aoNavegar, recolhido = false }) => {
   const { usuario, ehEscritorio, ehAdmin, sair } = useAuth();
+  // Menu recolhido: o nome de cada item aparece numa dica ao passar o mouse
+  // (posição fixa, para não ser cortada pela rolagem do menu).
+  const [dica, setDica] = useState(null);
+  useEffect(() => setDica(null), [recolhido]);
+  const mostrarDica = (texto) => (e) => {
+    if (!recolhido) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    setDica({ texto, y: r.top + r.height / 2, x: r.right + 12 });
+  };
+  const dicaProps = (texto) => ({
+    onMouseEnter: mostrarDica(texto),
+    onMouseLeave: () => setDica(null),
+    onFocus: mostrarDica(texto),
+    onBlur: () => setDica(null),
+    "aria-label": recolhido ? texto : undefined,
+  });
+
   return (
-    <div className="textura-linhas flex h-full flex-col bg-tinta-900 text-tinta-200">
-      <div className="px-6 pt-7 pb-6">
-        <Link to="/" onClick={aoNavegar}><Logo /></Link>
+    <div className="textura-linhas flex h-full flex-col overflow-hidden bg-tinta-900 text-tinta-200">
+      <div className={cx("pt-7 pb-6 transition-[padding] duration-300", recolhido ? "px-[1.125rem]" : "px-6")}>
+        <Link to="/" onClick={aoNavegar} className="block" {...dicaProps("Painel")}><Logo compacto={recolhido} /></Link>
       </div>
-      <div className="filete mx-6 opacity-40" />
-      <nav className="rolagem-escura flex-1 space-y-0.5 overflow-y-auto px-3 py-5">
+      <div className={cx("filete opacity-40 transition-[margin] duration-300", recolhido ? "mx-4" : "mx-6")} />
+      <nav className="rolagem-escura flex-1 space-y-0.5 overflow-x-hidden overflow-y-auto px-3 py-5">
         {menu(ehEscritorio, ehAdmin).map((item) =>
           item.secao ? (
-            <p key={item.secao} className="px-3 pt-6 pb-2 text-[0.62rem] font-semibold tracking-[0.28em] text-tinta-500 uppercase">{item.secao}</p>
+            recolhido ? (
+              <div key={item.secao} className="mx-3 mt-6 mb-3 h-px bg-white/10" />
+            ) : (
+              <p key={item.secao} className="px-3 pt-6 pb-2 text-[0.62rem] font-semibold tracking-[0.28em] whitespace-nowrap text-tinta-500 uppercase">{item.secao}</p>
+            )
           ) : (
             <NavLink
               key={item.para}
               to={item.para}
               end={item.fim}
               onClick={aoNavegar}
+              {...dicaProps(item.rotulo)}
               className={({ isActive }) =>
                 cx(
-                  "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all duration-200",
+                  "group relative flex items-center rounded-lg py-2.5 text-sm whitespace-nowrap transition-all duration-200",
+                  recolhido ? "justify-center px-0" : "gap-3 px-3",
                   isActive ? "bg-white/[0.07] text-white" : "text-tinta-300 hover:bg-white/[0.04] hover:text-white",
                 )
               }
@@ -50,8 +74,8 @@ const Navegacao = ({ aoNavegar }) => {
               {({ isActive }) => (
                 <>
                   <span className={cx("absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-bronze-400 transition-all duration-300", isActive ? "opacity-100" : "scale-y-0 opacity-0")} />
-                  <item.icone className={cx("size-[1.1rem] transition-colors", isActive ? "text-bronze-400" : "text-tinta-400 group-hover:text-bronze-300")} strokeWidth={1.7} />
-                  {item.rotulo}
+                  <item.icone className={cx("size-[1.1rem] shrink-0 transition-colors", isActive ? "text-bronze-400" : "text-tinta-400 group-hover:text-bronze-300")} strokeWidth={1.7} />
+                  {!recolhido && <span className="animate-aparecer truncate">{item.rotulo}</span>}
                 </>
               )}
             </NavLink>
@@ -59,18 +83,27 @@ const Navegacao = ({ aoNavegar }) => {
         )}
       </nav>
       <div className="border-t border-white/5 p-3">
-        <NavLink to="/conta" onClick={aoNavegar} className="flex items-center gap-3 rounded-lg px-3 py-2.5 transition hover:bg-white/[0.04]">
+        <NavLink to="/conta" onClick={aoNavegar} {...dicaProps("Minha conta")} className={cx("flex items-center rounded-lg py-2.5 transition hover:bg-white/[0.04]", recolhido ? "justify-center px-0" : "gap-3 px-3")}>
           <Avatar nome={usuario.nome} papel={usuario.papel} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-white">{usuario.nome}</p>
-            <p className="truncate text-xs text-tinta-400">{usuario.cargo || PAPEL[usuario.papel]}</p>
-          </div>
-          <UserCircle2 className="size-4 text-tinta-500" />
+          {!recolhido && (
+            <>
+              <div className="min-w-0 flex-1 animate-aparecer">
+                <p className="truncate text-sm font-medium text-white">{usuario.nome}</p>
+                <p className="truncate text-xs text-tinta-400">{usuario.cargo || PAPEL[usuario.papel]}</p>
+              </div>
+              <UserCircle2 className="size-4 shrink-0 text-tinta-500" />
+            </>
+          )}
         </NavLink>
-        <button onClick={() => sair()} className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-tinta-400 transition hover:bg-white/[0.04] hover:text-white">
-          <LogOut className="size-4" /> Sair
+        <button onClick={() => sair()} {...dicaProps("Sair")} className={cx("mt-1 flex w-full items-center rounded-lg py-2 text-sm whitespace-nowrap text-tinta-400 transition hover:bg-white/[0.04] hover:text-white", recolhido ? "justify-center px-0" : "gap-3 px-3")}>
+          <LogOut className="size-4 shrink-0" /> {!recolhido && "Sair"}
         </button>
       </div>
+      {recolhido && dica && (
+        <span role="tooltip" className="pointer-events-none fixed z-[60] -translate-y-1/2 rounded-md bg-tinta-950 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-papel-100 shadow-elevado ring-1 ring-white/10" style={{ top: dica.y, left: dica.x }}>
+          {dica.texto}
+        </span>
+      )}
     </div>
   );
 };
@@ -157,7 +190,24 @@ const Sino = () => {
   );
 };
 
-const BarraTopo = ({ aoAbrirMenu }) => {
+// Três traços que viram um X quando o menu do celular está aberto.
+const Hamburguer = ({ aberto }) => (
+  <span className="relative block h-3.5 w-5" aria-hidden="true">
+    {[0, 1, 2].map((i) => (
+      <span
+        key={i}
+        className={cx(
+          "absolute left-0 h-[1.6px] w-full rounded-full bg-current transition-all duration-300 ease-out",
+          i === 0 && (aberto ? "top-1/2 -translate-y-1/2 rotate-45" : "top-0"),
+          i === 1 && (aberto ? "top-1/2 -translate-y-1/2 scale-x-0 opacity-0" : "top-1/2 -translate-y-1/2"),
+          i === 2 && (aberto ? "top-1/2 -translate-y-1/2 -rotate-45" : "top-[calc(100%-1.6px)]"),
+        )}
+      />
+    ))}
+  </span>
+);
+
+const BarraTopo = ({ aoAbrirMenu, menuAberto }) => {
   const [busca, setBusca] = useState("");
   const navegar = useNavigate();
   const carregando = useCarregandoGlobal();
@@ -169,8 +219,8 @@ const BarraTopo = ({ aoAbrirMenu }) => {
     <header className="sticky top-0 z-30 border-b border-papel-200/80 bg-papel-100/85 backdrop-blur-md">
       <div className="absolute inset-x-0 top-0 h-0.5 overflow-hidden">{carregando && <div className="h-full w-1/3 animate-barra bg-bronze-500" />}</div>
       <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-10">
-        <button onClick={aoAbrirMenu} className="flex size-10 items-center justify-center rounded-xl text-tinta-700 hover:bg-white lg:hidden" aria-label="Abrir menu">
-          <Menu className="size-5" />
+        <button onClick={aoAbrirMenu} className="-ml-1 flex size-10 items-center justify-center rounded-xl text-tinta-700 transition hover:bg-white active:scale-95 lg:hidden" aria-label={menuAberto ? "Fechar menu" : "Abrir menu"} aria-expanded={menuAberto}>
+          <Hamburguer aberto={menuAberto} />
         </button>
         <div className="lg:hidden"><Logo claro={false} compacto /></div>
         <form onSubmit={buscar} className="relative ml-auto hidden max-w-md flex-1 sm:block lg:ml-0">
@@ -193,33 +243,61 @@ const BarraTopo = ({ aoAbrirMenu }) => {
   );
 };
 
+const CHAVE_RECOLHIDO = "sa_menu_recolhido";
+const SUAVE = "duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]";
+
 export const Shell = () => {
   const [menuAberto, setMenuAberto] = useState(false);
+  const [recolhido, setRecolhido] = useState(() => localStorage.getItem(CHAVE_RECOLHIDO) === "1");
   const local = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [local.pathname]);
+  useEffect(() => { localStorage.setItem(CHAVE_RECOLHIDO, recolhido ? "1" : "0"); }, [recolhido]);
+
+  // Menu do celular: trava a rolagem da página e fecha com Esc.
+  useEffect(() => {
+    if (!menuAberto) return undefined;
+    const fechar = (e) => e.key === "Escape" && setMenuAberto(false);
+    document.addEventListener("keydown", fechar);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", fechar);
+      document.body.style.overflow = "";
+    };
+  }, [menuAberto]);
 
   return (
     <div className="min-h-dvh">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[17rem] lg:block">
-        <Navegacao />
+      <aside className={cx("fixed inset-y-0 left-0 z-40 hidden transition-[width] lg:block", SUAVE, recolhido ? "w-[4.75rem]" : "w-[17rem]")}>
+        <Navegacao recolhido={recolhido} />
+        <button
+          onClick={() => setRecolhido((r) => !r)}
+          className="absolute top-[2.35rem] -right-3.5 z-10 flex size-7 items-center justify-center rounded-full bg-white text-tinta-500 shadow-card ring-1 ring-tinta-900/10 transition hover:scale-110 hover:text-bronze-600 hover:ring-bronze-400 active:scale-95"
+          aria-label={recolhido ? "Expandir menu" : "Recolher menu"}
+          title={recolhido ? "Expandir menu" : "Recolher menu"}
+          aria-expanded={!recolhido}
+        >
+          <ChevronsLeft className={cx("size-4 transition-transform duration-300", recolhido && "rotate-180")} strokeWidth={2} />
+        </button>
       </aside>
-      {menuAberto && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 animate-aparecer bg-tinta-950/50 backdrop-blur-sm" onClick={() => setMenuAberto(false)} />
-          <div className="absolute inset-y-0 left-0 w-[82%] max-w-[18rem] animate-[surgir_300ms_ease-out] shadow-elevado">
-            <Navegacao aoNavegar={() => setMenuAberto(false)} />
-            <button onClick={() => setMenuAberto(false)} className="absolute top-6 -right-12 flex size-10 items-center justify-center rounded-full bg-white/10 text-white" aria-label="Fechar menu">
-              <X className="size-5" />
-            </button>
-          </div>
+
+      <div className={cx("fixed inset-0 z-[72] lg:hidden", !menuAberto && "pointer-events-none")} aria-hidden={!menuAberto} inert={!menuAberto ? true : undefined}>
+        <div className={cx("absolute inset-0 bg-tinta-950/50 backdrop-blur-sm transition-opacity duration-300", menuAberto ? "opacity-100" : "opacity-0")} onClick={() => setMenuAberto(false)} />
+        <div className={cx("absolute inset-y-0 left-0 w-[82%] max-w-[18rem] shadow-elevado transition-transform", SUAVE, menuAberto ? "translate-x-0" : "-translate-x-full")}>
+          <Navegacao aoNavegar={() => setMenuAberto(false)} />
+          <button onClick={() => setMenuAberto(false)} className={cx("absolute top-6 -right-12 flex size-10 items-center justify-center rounded-full bg-white/10 text-white transition-opacity duration-300", menuAberto ? "opacity-100" : "opacity-0")} aria-label="Fechar menu">
+            <X className="size-5" />
+          </button>
         </div>
-      )}
-      <div className="lg:pl-[17rem]">
-        <BarraTopo aoAbrirMenu={() => setMenuAberto(true)} />
+      </div>
+
+      <div className={cx("transition-[padding]", SUAVE, recolhido ? "lg:pl-[4.75rem]" : "lg:pl-[17rem]")}>
+        <BarraTopo aoAbrirMenu={() => setMenuAberto((a) => !a)} menuAberto={menuAberto} />
         <main key={local.pathname} className="mx-auto max-w-[88rem] px-4 pt-7 pb-24 sm:px-6 lg:px-10 lg:pt-9">
           <Outlet />
         </main>
       </div>
+
+      <Assistente />
     </div>
   );
 };

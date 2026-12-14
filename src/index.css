@@ -98,6 +98,10 @@
   0%, 100% { transform: rotate(-2.5deg); }
   50% { transform: rotate(2.5deg); }
 }
+@keyframes digitando {
+  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
 @keyframes flutuar {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-8px); }
@@ -161,6 +165,27 @@
 
   .ins { background: var(--color-salvia-100); color: var(--color-salvia-700); text-decoration: none; border-radius: 3px; padding: 0 2px; box-decoration-break: clone; }
   .del { background: var(--color-bordo-100); color: var(--color-bordo-600); text-decoration: line-through; text-decoration-thickness: 1px; border-radius: 3px; padding: 0 2px; box-decoration-break: clone; }
+
+  /* Respostas do assistente de IA (Markdown). */
+  .ia-md { font-size: 0.875rem; line-height: 1.62; color: var(--color-tinta-800); overflow-wrap: anywhere; }
+  .ia-md > * + * { margin-top: 0.6em; }
+  .ia-md h1, .ia-md h2, .ia-md h3, .ia-md h4 { font-family: var(--font-serif); font-variant-numeric: lining-nums; font-weight: 600; color: var(--color-tinta-900); line-height: 1.25; margin-top: 1em; }
+  .ia-md h1 { font-size: 1.3rem; } .ia-md h2 { font-size: 1.2rem; } .ia-md h3 { font-size: 1.12rem; } .ia-md h4 { font-size: 1rem; }
+  .ia-md > :first-child { margin-top: 0; }
+  .ia-md strong { font-weight: 600; color: var(--color-tinta-900); }
+  .ia-md ul, .ia-md ol { padding-left: 1.25em; }
+  .ia-md ul { list-style: disc; } .ia-md ol { list-style: decimal; }
+  .ia-md li + li { margin-top: 0.3em; }
+  .ia-md li::marker { color: var(--color-bronze-500); }
+  .ia-md a { color: var(--color-bronze-600); text-decoration: underline; text-underline-offset: 2px; }
+  .ia-md code { font-size: 0.8em; background: var(--color-papel-200); border-radius: 4px; padding: 0.1em 0.35em; }
+  .ia-md pre { background: var(--color-tinta-900); color: var(--color-papel-100); border-radius: 8px; padding: 0.75em 0.9em; overflow-x: auto; }
+  .ia-md pre code { background: none; padding: 0; }
+  .ia-md blockquote { border-left: 3px solid var(--color-bronze-300); background: var(--color-papel-100); padding: 0.5em 0.85em; border-radius: 0 6px 6px 0; font-family: var(--font-serif); font-size: 1rem; color: var(--color-tinta-900); }
+  .ia-md hr { border: 0; border-top: 1px solid var(--color-papel-300); }
+  .ia-md table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 0.8rem; }
+  .ia-md th, .ia-md td { border: 1px solid var(--color-papel-300); padding: 0.35em 0.6em; text-align: left; vertical-align: top; }
+  .ia-md th { background: var(--color-papel-100); font-weight: 600; white-space: nowrap; }
 
   .rolagem-fina { scrollbar-width: thin; scrollbar-color: var(--color-papel-400) transparent; }
   .rolagem-escura { scrollbar-width: thin; scrollbar-color: var(--color-tinta-700) transparent; }

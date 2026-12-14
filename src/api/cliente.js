@@ -93,7 +93,35 @@ const baixar = async (arquivoId, nomeSugerido) => {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 };
 
+// Resposta em tempo real (texto em partes): usada pelo assistente de IA.
+const transmitir = async (caminho, corpo, aoParte, { sinal } = {}) => {
+  let resposta;
+  try {
+    resposta = await fetch(`${BASE}/api${caminho}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(corpo),
+      signal: sinal,
+    });
+  } catch (erro) {
+    if (erro.name === "AbortError") throw erro;
+    throw new ErroApi(0, "Sem conexão com o servidor. Verifique sua internet e tente de novo.");
+  }
+  if (!resposta.ok) throw tratarErro(resposta.status, await resposta.json().catch(() => ({})), caminho);
+  const leitor = resposta.body.getReader();
+  const decodificador = new TextDecoder();
+  let texto = "";
+  for (;;) {
+    const { done, value } = await leitor.read();
+    if (done) break;
+    texto += decodificador.decode(value, { stream: true });
+    aoParte(texto);
+  }
+  return texto;
+};
+
 export const api = {
+  transmitir,
   get: (c, o) => requisicao("GET", c, undefined, o),
   post: (c, b, o) => requisicao("POST", c, b ?? {}, o),
   put: (c, b, o) => requisicao("PUT", c, b ?? {}, o),
